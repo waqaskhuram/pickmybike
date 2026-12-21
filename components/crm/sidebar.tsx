@@ -15,14 +15,15 @@ type SidebarProps = {
 
 const availableItems = [
   { label: "Dashboard", href: "/crm/dashboard" },
+  { label: "Customers", href: "/crm/customers" },
+  { label: "Motorcycles", href: "/crm/motorcycles" },
+  { label: "Job cards", href: "/crm/job-cards" },
+  { label: "Invoices", href: "/crm/invoices" },
+  { label: "Payments", href: "/crm/payments" },
 ];
 
 const upcomingItems = [
-  "Customers",
-  "Motorcycles",
-  "Job cards",
   "Invoices",
-  "Payments",
   "Settings",
 ];
 
@@ -78,7 +79,10 @@ export function Sidebar({ profile, logoutAction }: SidebarProps) {
           <p className={styles.sectionLabel}>Workspace</p>
           <nav aria-label="CRM navigation">
             {availableItems.map((item) => {
-              const active = pathname === item.href;
+              const active =
+                pathname === item.href ||
+                (item.href !== "/crm/dashboard" &&
+                  pathname.startsWith(`${item.href}/`));
               return (
                 <Link
                   href={item.href}
