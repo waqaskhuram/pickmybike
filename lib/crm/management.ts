@@ -26,33 +26,91 @@ function nonNegative(formData: FormData, name: string, label: string) {
   return value;
 }
 
+function bikeParts(formData: FormData) {
+  const bike = text(formData, "bike");
+  const separator = bike.indexOf(" ");
+
+  if (separator === -1) {
+    return { make: bike, model: "" };
+  }
+
+  return {
+    make: bike.slice(0, separator).trim(),
+    model: bike.slice(separator + 1).trim(),
+  };
+}
+
 export async function saveCustomer(formData: FormData) {
   const { supabase } = await requireAdmin();
   const id = optional(formData, "id");
   const name = text(formData, "name");
   const phone = text(formData, "phone");
+  const bike = text(formData, "bike");
+  const registration_number = text(formData, "registration_number");
 
-  if (!name || !phone) {
-    throw new Error("Customer name and phone are required.");
+  if (!name || !phone || !bike || !registration_number) {
+    throw new Error("Customer name, phone, bike and registration number are required.");
   }
 
   const values = {
     name,
     phone,
-    alternate_phone: optional(formData, "alternate_phone"),
-    email: optional(formData, "email"),
     address: optional(formData, "address"),
     city: optional(formData, "city"),
     notes: optional(formData, "notes"),
   };
 
-  const query = id
-    ? supabase.from("customers").update(values).eq("id", id)
-    : supabase.from("customers").insert(values);
-  const { error } = await query;
-  if (error) throw error;
+  let customerId = id;
+
+  if (id) {
+    const { error } = await supabase.from("customers").update(values).eq("id", id);
+    if (error) throw error;
+  } else {
+    const { data, error } = await supabase
+      .from("customers")
+      .insert(values)
+      .select("id")
+      .single();
+    if (error) throw error;
+    customerId = data.id;
+  }
+
+  if (!customerId) {
+    throw new Error("Could not determine the customer record.");
+  }
+
+  const bikeId = optional(formData, "bike_id");
+  const bikeValues = {
+    customer_id: customerId,
+    ...bikeParts(formData),
+    registration_number,
+    engine_number: optional(formData, "engine_number"),
+    chassis_number: optional(formData, "chassis_number"),
+    odometer: nonNegative(formData, "odometer", "Odometer"),
+    notes: optional(formData, "bike_notes"),
+  };
+
+  const bikeQuery = bikeId
+    ? supabase.from("motorcycles").update(bikeValues).eq("id", bikeId)
+    : supabase.from("motorcycles").insert(bikeValues);
+  const { error: bikeError } = await bikeQuery;
+  if (bikeError) {
+    if (!id && customerId) {
+      const { error: cleanupError } = await supabase
+        .from("customers")
+        .delete()
+        .eq("id", customerId);
+      if (cleanupError) {
+        throw new Error(
+          `Could not save motorcycle: ${bikeError.message}. Could not remove incomplete customer: ${cleanupError.message}`,
+        );
+      }
+    }
+    throw bikeError;
+  }
 
   revalidatePath("/crm/customers");
+  revalidatePath("/crm/motorcycles");
   revalidatePath("/crm/dashboard");
 }
 
@@ -60,18 +118,16 @@ export async function saveMotorcycle(formData: FormData) {
   const { supabase } = await requireAdmin();
   const id = optional(formData, "id");
   const customer_id = text(formData, "customer_id");
-  const make = text(formData, "make");
-  const model = text(formData, "model");
+  const bike = text(formData, "bike");
   const registration_number = text(formData, "registration_number");
 
-  if (!customer_id || !make || !model || !registration_number) {
-    throw new Error("Customer, make, model and registration number are required.");
+  if (!customer_id || !bike || !registration_number) {
+    throw new Error("Customer, bike and registration number are required.");
   }
 
   const values = {
     customer_id,
-    make,
-    model,
+    ...bikeParts(formData),
     registration_number,
     engine_number: optional(formData, "engine_number"),
     chassis_number: optional(formData, "chassis_number"),

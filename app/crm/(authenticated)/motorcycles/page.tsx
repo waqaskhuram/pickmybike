@@ -37,8 +37,7 @@ export default async function MotorcyclesPage({
         label: `${customer.name} · ${customer.phone}`,
       })),
     },
-    { name: "make", label: "Make", required: true },
-    { name: "model", label: "Model", required: true },
+    { name: "bike", label: "Bike (make and model)", required: true },
     { name: "registration_number", label: "Registration number", required: true },
     { name: "engine_number", label: "Engine number" },
     { name: "chassis_number", label: "Chassis number" },
@@ -65,7 +64,20 @@ export default async function MotorcyclesPage({
               <td>{bike.customers?.name || "—"}<small>{bike.customers?.phone || ""}</small></td>
               <td>{bike.registration_number}</td>
               <td>{bike.odometer} km</td>
-              <td><span className={styles.edit}><ModalForm triggerLabel="Edit" title={`Edit ${bike.make} ${bike.model}`} fields={fields} action={saveMotorcycle} initialValues={bike} /></span></td>
+              <td>
+                <span className={styles.edit}>
+                  <ModalForm
+                    triggerLabel="Edit"
+                    title={`Edit ${bike.make} ${bike.model}`}
+                    fields={fields}
+                    action={saveMotorcycle}
+                    initialValues={{
+                      ...bike,
+                      bike: `${bike.make} ${bike.model}`.trim(),
+                    }}
+                  />
+                </span>
+              </td>
             </tr>
           ))}</tbody>
         </table>

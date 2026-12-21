@@ -34,7 +34,7 @@ export default async function CustomerDetailPage({
         <div>
           <p className={styles.kicker}>Customer profile</p>
           <h1>{customer.name}</h1>
-          <p>{customer.phone}{customer.email ? ` · ${customer.email}` : ""}</p>
+          <p>{customer.phone}</p>
         </div>
         <Link href="/crm/customers">← Back to customers</Link>
       </header>

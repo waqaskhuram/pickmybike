@@ -11,7 +11,7 @@ export default async function InvoiceDetailPage({
   const { id } = await params;
   const { supabase } = await requireAdmin();
   const [invoiceResult, itemsResult, settingsResult] = await Promise.all([
-    supabase.from("invoices").select("*,customers(name,phone,email,address,city)").eq("id", id).maybeSingle(),
+    supabase.from("invoices")    .select("*,customers(name,phone,address,city)").eq("id", id).maybeSingle(),
     supabase.from("invoice_items").select("*").eq("invoice_id", id).order("created_at"),
     supabase.from("business_settings").select("*").eq("id", 1).maybeSingle(),
   ]);
@@ -46,7 +46,7 @@ export default async function InvoiceDetailPage({
           <div><strong>{invoice.invoice_number}</strong><span>Issue: {invoice.issue_date}</span><span>Due: {invoice.due_date || "—"}</span></div>
         </header>
         <section className={styles.party}>
-          <div><small>Billed to</small><strong>{customer?.name}</strong><span>{customer?.phone}</span><span>{customer?.email || ""}</span><span>{customer?.address || ""}</span></div>
+          <div><small>Billed to</small><strong>{customer?.name}</strong><span>{customer?.phone}</span><span>{customer?.address || ""}</span></div>
           <div><small>Status</small><strong>{invoice.payment_status.replace("_", " ")}</strong><span>Currency: PKR</span></div>
         </section>
         <table>

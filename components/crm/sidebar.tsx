@@ -16,7 +16,6 @@ type SidebarProps = {
 const availableItems = [
   { label: "Dashboard", href: "/crm/dashboard" },
   { label: "Customers", href: "/crm/customers" },
-  { label: "Motorcycles", href: "/crm/motorcycles" },
   { label: "Job cards", href: "/crm/job-cards" },
   { label: "Invoices", href: "/crm/invoices" },
   { label: "Payments", href: "/crm/payments" },
