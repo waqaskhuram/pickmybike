@@ -10,16 +10,19 @@ export default async function InvoiceDetailPage({
 }) {
   const { id } = await params;
   const { supabase } = await requireAdmin();
-  const [invoiceResult, itemsResult] = await Promise.all([
+  const [invoiceResult, itemsResult, settingsResult] = await Promise.all([
     supabase.from("invoices").select("*,customers(name,phone,email,address,city)").eq("id", id).maybeSingle(),
     supabase.from("invoice_items").select("*").eq("invoice_id", id).order("created_at"),
+    supabase.from("business_settings").select("*").eq("id", 1).maybeSingle(),
   ]);
   if (invoiceResult.error) throw invoiceResult.error;
   if (itemsResult.error) throw itemsResult.error;
+  if (settingsResult.error) throw settingsResult.error;
   if (!invoiceResult.data) notFound();
 
   const invoice = invoiceResult.data;
   const items = itemsResult.data ?? [];
+  const settings = settingsResult.data;
   const customer = Array.isArray(invoice.customers)
     ? invoice.customers[0]
     : invoice.customers;
@@ -32,7 +35,14 @@ export default async function InvoiceDetailPage({
       </div>
       <article className={styles.invoice}>
         <header>
-          <div><p>Pick My Bike</p><h1>INVOICE</h1></div>
+          <div>
+            {settings?.logo_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className={styles.logo} src={settings.logo_url} alt="" />
+            ) : null}
+            <p>{settings?.business_name || "Pick My Bike"}</p>
+            <h1>INVOICE</h1>
+          </div>
           <div><strong>{invoice.invoice_number}</strong><span>Issue: {invoice.issue_date}</span><span>Due: {invoice.due_date || "—"}</span></div>
         </header>
         <section className={styles.party}>
@@ -57,6 +67,9 @@ export default async function InvoiceDetailPage({
           <div><span>Paid</span><strong>{money(invoice.paid_amount)}</strong></div>
           <div><span>Outstanding</span><strong>{money(invoice.outstanding_balance)}</strong></div>
         </section>
+        <footer className={styles.footer}>
+          {settings?.invoice_footer || "Thank you for choosing Pick My Bike."}
+        </footer>
       </article>
     </main>
   );

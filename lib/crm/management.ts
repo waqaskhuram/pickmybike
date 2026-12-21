@@ -297,3 +297,30 @@ export async function savePaymentAccount(formData: FormData) {
   revalidatePath("/crm/payments");
   redirect("/crm/payments");
 }
+
+export async function saveBusinessSettings(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const business_name = text(formData, "business_name");
+  if (!business_name) {
+    throw new Error("Business name is required.");
+  }
+
+  const { error } = await supabase.from("business_settings").upsert(
+    {
+      id: 1,
+      business_name,
+      address: optional(formData, "address"),
+      phone: optional(formData, "phone"),
+      email: optional(formData, "email"),
+      logo_url: optional(formData, "logo_url"),
+      invoice_footer: optional(formData, "invoice_footer"),
+      currency: "PKR",
+    },
+    { onConflict: "id" },
+  );
+  if (error) throw error;
+
+  revalidatePath("/crm/settings");
+  revalidatePath("/crm/invoices");
+  redirect("/crm/settings");
+}

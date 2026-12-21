@@ -52,6 +52,14 @@
   text-transform: uppercase;
 }
 
+.logo {
+  width: 74px;
+  height: 74px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .invoice h1 {
   margin: 0;
   font-size: 42px;
@@ -132,6 +140,15 @@
   padding-top: 12px;
   border-top: 2px solid #20231f;
   font-size: 18px;
+}
+
+.footer {
+  margin-top: 34px;
+  padding-top: 18px;
+  border-top: 1px solid #deded6;
+  color: #6c7169;
+  font-size: 13px;
+  text-align: center;
 }
 
 @media print {

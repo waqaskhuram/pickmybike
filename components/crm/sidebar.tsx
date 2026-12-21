@@ -20,12 +20,11 @@ const availableItems = [
   { label: "Job cards", href: "/crm/job-cards" },
   { label: "Invoices", href: "/crm/invoices" },
   { label: "Payments", href: "/crm/payments" },
+  { label: "Reports", href: "/crm/reports" },
+  { label: "Settings", href: "/crm/settings" },
 ];
 
-const upcomingItems = [
-  "Invoices",
-  "Settings",
-];
+const upcomingItems: string[] = [];
 
 export function Sidebar({ profile, logoutAction }: SidebarProps) {
   const pathname = usePathname();

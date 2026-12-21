@@ -1,0 +1,146 @@
+.page {
+  width: min(100%, 1120px);
+  margin: 0 auto;
+  padding: 40px;
+  color: #20231f;
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.header {
+  margin-bottom: 26px;
+}
+
+.header p {
+  margin: 0 0 8px;
+  color: #b94c20;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: clamp(30px, 4vw, 42px);
+}
+
+.header span {
+  display: block;
+  margin-top: 8px;
+  color: #6c7169;
+}
+
+.form,
+.accounts {
+  padding: 28px;
+  border: 1px solid #deded6;
+  background: #fff;
+}
+
+.form h2,
+.accounts h2 {
+  margin: 0 0 20px;
+  font-size: 22px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.grid label {
+  display: grid;
+  gap: 7px;
+  color: #4d554b;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.grid input,
+.grid textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #d8dad4;
+  background: #fff;
+  color: #20231f;
+  font-size: 15px;
+  outline: none;
+}
+
+.grid textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+
+.grid input:focus,
+.grid textarea:focus {
+  border-color: #df6632;
+  box-shadow: 0 0 0 3px rgba(223, 102, 50, 0.13);
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+.submit {
+  height: 44px;
+  margin-top: 22px;
+  padding: 0 18px;
+  border: 0;
+  background: #df6632;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.accounts {
+  margin-top: 22px;
+}
+
+.accounts > p {
+  margin: -12px 0 18px;
+  color: #6c7169;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.accounts table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.accounts th,
+.accounts td {
+  padding: 14px 12px;
+  border-bottom: 1px solid #e5e5df;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.accounts th {
+  background: #f8f8f5;
+  color: #6c7169;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+@media (max-width: 620px) {
+  .page {
+    padding: 28px 20px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .full {
+    grid-column: auto;
+  }
+}
