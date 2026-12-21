@@ -1,0 +1,23 @@
+{
+  "name": "pickmybike",
+  "version": "1.0.0",
+  "description": "Pick My Bike - Motorcycle Service & Repair in Lahore",
+  "main": "index.html",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/waqaskhuram/pickmybike.git"
+  },
+  "keywords": ["motorcycle", "bike", "service", "repair", "lahore"],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/waqaskhuram/pickmybike/issues"
+  },
+  "homepage": "https://github.com/waqaskhuram/pickmybike#readme",
+  "dependencies": {
+    "@vercel/analytics": "^2.0.1"
+  }
+}
