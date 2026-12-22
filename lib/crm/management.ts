@@ -226,6 +226,7 @@ export async function saveJobItem(formData: FormData) {
 
 export async function saveInvoice(formData: FormData) {
   const { supabase } = await requireAdmin();
+  const id = optional(formData, "id");
   const customer_id = text(formData, "customer_id");
   const job_card_id = optional(formData, "job_card_id");
   const issue_date = text(formData, "issue_date");
@@ -267,32 +268,88 @@ export async function saveInvoice(formData: FormData) {
     return { item_type, description, quantity, unit_price, discount, tax_rate };
   });
 
-  const { data: invoice, error: invoiceError } = await supabase
-    .from("invoices")
-    .insert({
-      customer_id,
-      job_card_id,
-      issue_date,
-      due_date,
-      currency: "PKR",
-      status: "issued",
-    })
-    .select("id")
-    .single();
-  if (invoiceError) throw invoiceError;
+  let invoiceId = id;
 
-  const { error: itemError } = await supabase
-    .from("invoice_items")
-    .insert(items.map((item) => ({ ...item, invoice_id: invoice.id })));
+  if (id) {
+    const { error } = await supabase
+      .from("invoices")
+      .update({ customer_id, job_card_id, issue_date, due_date })
+      .eq("id", id);
+    if (error) throw error;
+  } else {
+    const { data: invoice, error } = await supabase
+      .from("invoices")
+      .insert({
+        customer_id,
+        job_card_id,
+        issue_date,
+        due_date,
+        currency: "PKR",
+        status: "issued",
+      })
+      .select("id")
+      .single();
+    if (error) throw error;
+    invoiceId = invoice.id;
+  }
 
-  if (itemError) {
-    await supabase.from("invoices").delete().eq("id", invoice.id);
-    throw itemError;
+  if (!invoiceId) {
+    throw new Error("Could not determine the invoice record.");
+  }
+
+  if (id) {
+    const { data: insertedItems, error: itemError } = await supabase
+      .from("invoice_items")
+      .insert(items.map((item) => ({ ...item, invoice_id: invoiceId })))
+      .select("id");
+    if (itemError) throw itemError;
+
+    const insertedIds = (insertedItems ?? []).map((item) => item.id);
+    const { error: oldItemsError } = await supabase
+      .from("invoice_items")
+      .delete()
+      .eq("invoice_id", invoiceId)
+      .not("id", "in", `(${insertedIds.join(",")})`);
+    if (oldItemsError) {
+      const { error: cleanupError } = await supabase
+        .from("invoice_items")
+        .delete()
+        .in("id", insertedIds);
+      if (cleanupError) {
+        throw new Error(
+          `Could not replace invoice items: ${oldItemsError.message}. Could not clean up inserted items: ${cleanupError.message}`,
+        );
+      }
+      throw oldItemsError;
+    }
+  } else {
+    const { error: itemError } = await supabase
+      .from("invoice_items")
+      .insert(items.map((item) => ({ ...item, invoice_id: invoiceId })));
+    if (itemError) {
+      await supabase.from("invoices").delete().eq("id", invoiceId);
+      throw itemError;
+    }
   }
 
   revalidatePath("/crm/invoices");
   revalidatePath("/crm/dashboard");
-  redirect(`/crm/invoices/${invoice.id}`);
+  redirect(`/crm/invoices/${invoiceId}`);
+}
+
+export async function deleteInvoice(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const id = text(formData, "id");
+  if (!id) {
+    throw new Error("Invoice ID is required.");
+  }
+
+  const { error } = await supabase.from("invoices").delete().eq("id", id);
+  if (error) throw error;
+
+  revalidatePath("/crm/invoices");
+  revalidatePath("/crm/dashboard");
+  redirect("/crm/invoices");
 }
 
 export async function savePayment(formData: FormData) {

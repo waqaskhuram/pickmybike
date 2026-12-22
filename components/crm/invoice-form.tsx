@@ -7,6 +7,14 @@ type InvoiceFormProps = {
   customers: Array<{ id: string; name: string; phone: string }>;
   jobs: Array<{ id: string; job_number: string; customer_id: string }>;
   action: (formData: FormData) => Promise<void>;
+  initialData?: {
+    id: string;
+    customer_id: string;
+    job_card_id: string | null;
+    issue_date: string;
+    due_date: string | null;
+    items: Row[];
+  };
 };
 
 type Row = {
@@ -27,12 +35,13 @@ const emptyRow: Row = {
   tax_rate: "0",
 };
 
-export function InvoiceForm({ customers, jobs, action }: InvoiceFormProps) {
-  const [rows, setRows] = useState<Row[]>([emptyRow]);
-  const [customerId, setCustomerId] = useState("");
+export function InvoiceForm({ customers, jobs, action, initialData }: InvoiceFormProps) {
+  const [rows, setRows] = useState<Row[]>(initialData?.items ?? [emptyRow]);
+  const [customerId, setCustomerId] = useState(initialData?.customer_id ?? "");
 
   return (
     <form action={action} className={styles.form}>
+      {initialData ? <input type="hidden" name="id" value={initialData.id} /> : null}
       <div className={styles.topGrid}>
         <label>
           Customer
@@ -45,7 +54,7 @@ export function InvoiceForm({ customers, jobs, action }: InvoiceFormProps) {
         </label>
         <label>
           Job card
-          <select name="job_card_id">
+          <select name="job_card_id" defaultValue={initialData?.job_card_id ?? ""}>
             <option value="">No linked job card</option>
             {jobs
               .filter((job) => !customerId || job.customer_id === customerId)
@@ -56,11 +65,16 @@ export function InvoiceForm({ customers, jobs, action }: InvoiceFormProps) {
         </label>
         <label>
           Issue date
-          <input name="issue_date" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} />
+          <input
+            name="issue_date"
+            type="date"
+            required
+            defaultValue={initialData?.issue_date ?? new Date().toISOString().slice(0, 10)}
+          />
         </label>
         <label>
           Due date
-          <input name="due_date" type="date" />
+          <input name="due_date" type="date" defaultValue={initialData?.due_date ?? ""} />
         </label>
       </div>
 
@@ -87,7 +101,9 @@ export function InvoiceForm({ customers, jobs, action }: InvoiceFormProps) {
         <p className={styles.help}>Enter item discount and tax percentage. Totals are calculated by Supabase.</p>
       </div>
 
-      <button type="submit" className={styles.submit}>Create invoice</button>
+      <button type="submit" className={styles.submit}>
+        {initialData ? "Save invoice" : "Create invoice"}
+      </button>
     </form>
   );
 

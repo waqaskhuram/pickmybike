@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { requireAdmin } from "../../../../../lib/crm/auth";
+import { deleteInvoice } from "../../../../../lib/crm/management";
 import { PrintButton } from "../../../../../components/crm/print-button";
+import { InvoiceActions } from "../../../../../components/crm/invoice-actions";
 import styles from "./invoice.module.css";
 
 export default async function InvoiceDetailPage({
@@ -31,7 +33,10 @@ export default async function InvoiceDetailPage({
     <main className={styles.page}>
       <div className={styles.toolbar}>
         <span>Invoice preview</span>
-        <PrintButton />
+        <div className={styles.toolbarActions}>
+          <InvoiceActions id={invoice.id} deleteAction={deleteInvoice} />
+          <PrintButton />
+        </div>
       </div>
       <article className={styles.invoice}>
         <header>
