@@ -81,7 +81,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: 1fr 2fr repeat(4, 0.75fr) 38px;
+  grid-template-columns: 1fr 2fr repeat(3, 0.75fr) 38px;
   gap: 8px;
   margin-bottom: 10px;
 }

@@ -118,94 +118,6 @@ CREATE INDEX motorcycles_customer_id_idx ON public.motorcycles(customer_id);
 CREATE INDEX motorcycles_engine_number_idx ON public.motorcycles(engine_number);
 CREATE INDEX motorcycles_chassis_number_idx ON public.motorcycles(chassis_number);
 
-CREATE SEQUENCE public.job_card_number_seq;
-
-CREATE OR REPLACE FUNCTION public.next_job_number()
-RETURNS text
-LANGUAGE sql
-VOLATILE
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-  SELECT
-    'JOB-' ||
-    extract(year FROM now())::int::text ||
-    '-' ||
-    lpad(nextval('public.job_card_number_seq')::text, 5, '0');
-$$;
-
-REVOKE ALL ON FUNCTION public.next_job_number() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.next_job_number() TO authenticated;
-
-CREATE TABLE public.job_cards (
-  id uuid PRIMARY KEY DEFAULT extensions.gen_random_uuid(),
-  job_number text NOT NULL UNIQUE DEFAULT public.next_job_number(),
-  customer_id uuid NOT NULL REFERENCES public.customers(id) ON DELETE RESTRICT,
-  motorcycle_id uuid NOT NULL REFERENCES public.motorcycles(id) ON DELETE RESTRICT,
-  pickup_address text,
-  pickup_date timestamptz,
-  delivery_address text,
-  delivery_date timestamptz,
-  requested_work text NOT NULL,
-  inspection_notes text,
-  status text NOT NULL DEFAULT 'received'
-    CHECK (status IN ('received', 'inspecting', 'quoted', 'approved', 'in_progress', 'ready', 'completed', 'cancelled')),
-  estimated_expense numeric(12, 2) NOT NULL DEFAULT 0 CHECK (estimated_expense >= 0),
-  actual_expense numeric(12, 2) NOT NULL DEFAULT 0 CHECK (actual_expense >= 0),
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE INDEX job_cards_customer_id_idx ON public.job_cards(customer_id);
-CREATE INDEX job_cards_motorcycle_id_idx ON public.job_cards(motorcycle_id);
-CREATE INDEX job_cards_status_idx ON public.job_cards(status);
-CREATE INDEX job_cards_created_at_idx ON public.job_cards(created_at DESC);
-
-CREATE OR REPLACE FUNCTION public.validate_job_card_relationship()
-RETURNS trigger
-LANGUAGE plpgsql
-SET search_path = ''
-AS $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1
-    FROM public.motorcycles
-    WHERE id = NEW.motorcycle_id
-      AND customer_id = NEW.customer_id
-  ) THEN
-    RAISE EXCEPTION 'Motorcycle % does not belong to customer %',
-      NEW.motorcycle_id,
-      NEW.customer_id;
-  END IF;
-
-  RETURN NEW;
-END;
-$$;
-
-CREATE TRIGGER job_cards_validate_relationship
-BEFORE INSERT OR UPDATE OF customer_id, motorcycle_id
-ON public.job_cards
-FOR EACH ROW
-EXECUTE FUNCTION public.validate_job_card_relationship();
-
-CREATE TABLE public.job_items (
-  id uuid PRIMARY KEY DEFAULT extensions.gen_random_uuid(),
-  job_card_id uuid NOT NULL REFERENCES public.job_cards(id) ON DELETE CASCADE,
-  item_type text NOT NULL
-    CHECK (item_type IN ('part', 'labour', 'maintenance', 'modification', 'pickup', 'delivery', 'other')),
-  cost_type text NOT NULL DEFAULT 'estimated'
-    CHECK (cost_type IN ('estimated', 'actual')),
-  description text NOT NULL,
-  quantity numeric(12, 2) NOT NULL DEFAULT 1 CHECK (quantity > 0),
-  unit_price numeric(12, 2) NOT NULL DEFAULT 0 CHECK (unit_price >= 0),
-  line_total numeric(12, 2) GENERATED ALWAYS AS (quantity * unit_price) STORED,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE INDEX job_items_job_card_id_idx ON public.job_items(job_card_id);
-CREATE INDEX job_items_cost_type_idx ON public.job_items(cost_type);
-
 CREATE TABLE public.payment_accounts (
   id uuid PRIMARY KEY DEFAULT extensions.gen_random_uuid(),
   name text NOT NULL UNIQUE,
@@ -254,7 +166,6 @@ CREATE TABLE public.invoices (
   id uuid PRIMARY KEY DEFAULT extensions.gen_random_uuid(),
   invoice_number text NOT NULL UNIQUE DEFAULT public.next_invoice_number(),
   customer_id uuid NOT NULL REFERENCES public.customers(id) ON DELETE RESTRICT,
-  job_card_id uuid REFERENCES public.job_cards(id) ON DELETE RESTRICT,
   status text NOT NULL DEFAULT 'draft'
     CHECK (status IN ('draft', 'issued', 'cancelled')),
   payment_status text NOT NULL DEFAULT 'unpaid'
@@ -274,7 +185,6 @@ CREATE TABLE public.invoices (
 );
 
 CREATE INDEX invoices_customer_id_idx ON public.invoices(customer_id);
-CREATE INDEX invoices_job_card_id_idx ON public.invoices(job_card_id);
 CREATE INDEX invoices_status_idx ON public.invoices(status);
 CREATE INDEX invoices_payment_status_idx ON public.invoices(payment_status);
 CREATE INDEX invoices_issue_date_idx ON public.invoices(issue_date DESC);
@@ -497,14 +407,6 @@ CREATE TRIGGER motorcycles_set_updated_at
 BEFORE UPDATE ON public.motorcycles
 FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
-CREATE TRIGGER job_cards_set_updated_at
-BEFORE UPDATE ON public.job_cards
-FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
-
-CREATE TRIGGER job_items_set_updated_at
-BEFORE UPDATE ON public.job_items
-FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
-
 CREATE TRIGGER payment_accounts_set_updated_at
 BEFORE UPDATE ON public.payment_accounts
 FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -528,8 +430,6 @@ FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.customers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.motorcycles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.job_cards ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.job_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.payment_accounts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.invoices ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.invoice_items ENABLE ROW LEVEL SECURITY;
@@ -565,18 +465,6 @@ WITH CHECK (public.is_admin());
 
 CREATE POLICY motorcycles_admin_all
 ON public.motorcycles
-FOR ALL
-USING (public.is_admin())
-WITH CHECK (public.is_admin());
-
-CREATE POLICY job_cards_admin_all
-ON public.job_cards
-FOR ALL
-USING (public.is_admin())
-WITH CHECK (public.is_admin());
-
-CREATE POLICY job_items_admin_all
-ON public.job_items
 FOR ALL
 USING (public.is_admin())
 WITH CHECK (public.is_admin());
@@ -617,8 +505,6 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON
   public.profiles,
   public.customers,
   public.motorcycles,
-  public.job_cards,
-  public.job_items,
   public.payment_accounts,
   public.invoices,
   public.invoice_items,

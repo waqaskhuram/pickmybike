@@ -21,7 +21,7 @@ export default async function ReportsPage({
         <div>
           <p>Operational reports</p>
           <h1>Reports</h1>
-          <span>Live invoice, payment and workshop activity for the selected period.</span>
+          <span>Live invoice and payment activity for the selected period.</span>
         </div>
         <a href={exportUrl}>Download CSV</a>
       </header>
@@ -38,8 +38,6 @@ export default async function ReportsPage({
         <Metric label="Outstanding" value={money(report.outstanding)} />
         <Metric label="Cash collected" value={money(report.cashCollected)} />
         <Metric label="Bank collected" value={money(report.bankCollected)} />
-        <Metric label="Active jobs" value={String(report.activeJobs)} />
-        <Metric label="Completed jobs" value={String(report.completedJobs)} />
         <Metric label="Payments" value={String(report.payments.length)} />
       </section>
 

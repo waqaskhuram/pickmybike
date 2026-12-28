@@ -5,12 +5,8 @@ import styles from "../../management.module.css";
 
 export default async function NewInvoicePage() {
   const { supabase } = await requireAdmin();
-  const [customersResult, jobsResult] = await Promise.all([
-    supabase.from("customers").select("id,name,phone").order("name"),
-    supabase.from("job_cards").select("id,job_number,customer_id").order("created_at", { ascending: false }),
-  ]);
+  const customersResult = await supabase.from("customers").select("id,name,phone").order("name");
   if (customersResult.error) throw customersResult.error;
-  if (jobsResult.error) throw jobsResult.error;
 
   return (
     <main className={styles.page}>
@@ -19,7 +15,6 @@ export default async function NewInvoicePage() {
       </header>
       <InvoiceForm
         customers={customersResult.data ?? []}
-        jobs={jobsResult.data ?? []}
         action={saveInvoice}
       />
     </main>

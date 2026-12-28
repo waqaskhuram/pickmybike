@@ -10,8 +10,6 @@ export default async function DashboardPage() {
   const cards = [
     { label: "Total customers", value: metrics.totalCustomers, tone: "orange" },
     { label: "Motorcycles", value: metrics.totalMotorcycles, tone: "blue" },
-    { label: "Active job cards", value: metrics.activeJobCards, tone: "amber" },
-    { label: "Completed jobs", value: metrics.completedJobs, tone: "green" },
     { label: "Total invoices", value: metrics.totalInvoices, tone: "violet" },
     {
       label: "Revenue",

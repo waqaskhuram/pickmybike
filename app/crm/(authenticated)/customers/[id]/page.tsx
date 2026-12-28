@@ -10,22 +10,19 @@ export default async function CustomerDetailPage({
 }) {
   const { id } = await params;
   const { supabase } = await requireAdmin();
-  const [customerResult, motorcyclesResult, jobsResult, invoicesResult] = await Promise.all([
+  const [customerResult, motorcyclesResult, invoicesResult] = await Promise.all([
     supabase.from("customers").select("*").eq("id", id).maybeSingle(),
     supabase.from("motorcycles").select("id,make,model,registration_number,odometer").eq("customer_id", id).order("created_at"),
-    supabase.from("job_cards").select("id,job_number,status,requested_work,created_at").eq("customer_id", id).order("created_at", { ascending: false }),
     supabase.from("invoices").select("id,invoice_number,status,payment_status,grand_total,created_at").eq("customer_id", id).order("created_at", { ascending: false }),
   ]);
 
   if (customerResult.error) throw customerResult.error;
   if (motorcyclesResult.error) throw motorcyclesResult.error;
-  if (jobsResult.error) throw jobsResult.error;
   if (invoicesResult.error) throw invoicesResult.error;
   if (!customerResult.data) notFound();
 
   const customer = customerResult.data;
   const motorcycles = motorcyclesResult.data ?? [];
-  const jobs = jobsResult.data ?? [];
   const invoices = invoicesResult.data ?? [];
 
   return (
@@ -47,17 +44,6 @@ export default async function CustomerDetailPage({
           ))}</tbody>
         </table>
         {motorcycles.length === 0 ? <p className={styles.empty}>No motorcycles recorded.</p> : null}
-      </div>
-
-      <h2>Service history</h2>
-      <div className={styles.tableWrap}>
-        <table className={styles.table}>
-          <thead><tr><th>Job</th><th>Requested work</th><th>Status</th><th>Date</th></tr></thead>
-          <tbody>{jobs.map((job) => (
-            <tr key={job.id}><td><strong>{job.job_number}</strong></td><td>{job.requested_work}</td><td><span className={styles.status}>{job.status}</span></td><td>{new Date(job.created_at).toLocaleDateString("en-PK")}</td></tr>
-          ))}</tbody>
-        </table>
-        {jobs.length === 0 ? <p className={styles.empty}>No service history.</p> : null}
       </div>
 
       <h2>Invoice history</h2>

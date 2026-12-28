@@ -145,90 +145,10 @@ export async function saveMotorcycle(formData: FormData) {
   revalidatePath("/crm/dashboard");
 }
 
-export async function saveJobCard(formData: FormData) {
-  const { supabase } = await requireAdmin();
-  const id = optional(formData, "id");
-  const customer_id = text(formData, "customer_id");
-  const motorcycle_id = text(formData, "motorcycle_id");
-  const requested_work = text(formData, "requested_work");
-
-  if (!customer_id || !motorcycle_id || !requested_work) {
-    throw new Error("Customer, motorcycle and requested work are required.");
-  }
-
-  const { data: motorcycle, error: motorcycleError } = await supabase
-    .from("motorcycles")
-    .select("id")
-    .eq("id", motorcycle_id)
-    .eq("customer_id", customer_id)
-    .maybeSingle();
-  if (motorcycleError) throw motorcycleError;
-  if (!motorcycle) {
-    throw new Error("The selected motorcycle does not belong to this customer.");
-  }
-
-  const values = {
-    customer_id,
-    motorcycle_id,
-    pickup_address: optional(formData, "pickup_address"),
-    pickup_date: optional(formData, "pickup_date"),
-    delivery_address: optional(formData, "delivery_address"),
-    delivery_date: optional(formData, "delivery_date"),
-    requested_work,
-    inspection_notes: optional(formData, "inspection_notes"),
-    status: text(formData, "status") || "received",
-    estimated_expense: nonNegative(formData, "estimated_expense", "Estimated expense"),
-    actual_expense: nonNegative(formData, "actual_expense", "Actual expense"),
-  };
-
-  const query = id
-    ? supabase.from("job_cards").update(values).eq("id", id)
-    : supabase.from("job_cards").insert(values);
-  const { error } = await query;
-  if (error) throw error;
-
-  revalidatePath("/crm/job-cards");
-  revalidatePath("/crm/dashboard");
-}
-
-export async function saveJobItem(formData: FormData) {
-  const { supabase } = await requireAdmin();
-  const job_card_id = text(formData, "job_card_id");
-  const item_type = text(formData, "item_type");
-  const cost_type = text(formData, "cost_type");
-  const description = text(formData, "description");
-  const quantity = number(formData, "quantity");
-  const unit_price = number(formData, "unit_price");
-
-  if (
-    !job_card_id ||
-    !item_type ||
-    !cost_type ||
-    !description ||
-    quantity <= 0 ||
-    unit_price < 0
-  ) {
-    throw new Error("Complete the job item with a positive quantity.");
-  }
-
-  const { error } = await supabase.from("job_items").insert({
-    job_card_id,
-    item_type,
-    cost_type,
-    description,
-    quantity,
-    unit_price,
-  });
-  if (error) throw error;
-
-  revalidatePath("/crm/job-cards");
-}
-
 export async function saveInvoice(formData: FormData) {
   const { supabase } = await requireAdmin();
   const id = optional(formData, "id");
   const customer_id = text(formData, "customer_id");
-  const job_card_id = optional(formData, "job_card_id");
   const issue_date = text(formData, "issue_date");
   const due_date = optional(formData, "due_date");
   const itemTypes = formData.getAll("item_type").map(String);
@@ -236,7 +156,6 @@ export async function saveInvoice(formData: FormData) {
   const quantities = formData.getAll("quantity").map(String);
   const unitPrices = formData.getAll("unit_price").map(String);
   const discounts = formData.getAll("discount").map(String);
-  const taxRates = formData.getAll("tax_rate").map(String);
 
   if (!customer_id || !issue_date || itemTypes.length === 0) {
     throw new Error("Customer, issue date and at least one item are required.");
@@ -246,23 +165,21 @@ export async function saveInvoice(formData: FormData) {
     const quantity = Number(quantities[index] ?? 0);
     const unit_price = Number(unitPrices[index] ?? 0);
     const discount = Number(discounts[index] ?? 0);
-    const tax_rate = Number(taxRates[index] ?? 0);
+    const tax_rate = 0;
     const description = String(descriptions[index] ?? "").trim();
 
     if (
       !description ||
       !Number.isFinite(quantity) ||
       quantity <= 0 ||
+      !Number.isInteger(quantity) ||
       !Number.isFinite(unit_price) ||
       unit_price < 0 ||
       !Number.isFinite(discount) ||
       discount < 0 ||
-      discount > quantity * unit_price ||
-      !Number.isFinite(tax_rate) ||
-      tax_rate < 0 ||
-      tax_rate > 100
+      discount > quantity * unit_price
     ) {
-      throw new Error("Check invoice item quantities, prices, discounts and tax.");
+      throw new Error("Check invoice item quantities, prices and discounts.");
     }
 
     return { item_type, description, quantity, unit_price, discount, tax_rate };
@@ -273,7 +190,7 @@ export async function saveInvoice(formData: FormData) {
   if (id) {
     const { error } = await supabase
       .from("invoices")
-      .update({ customer_id, job_card_id, issue_date, due_date })
+      .update({ customer_id, issue_date, due_date })
       .eq("id", id);
     if (error) throw error;
   } else {
@@ -281,7 +198,6 @@ export async function saveInvoice(formData: FormData) {
       .from("invoices")
       .insert({
         customer_id,
-        job_card_id,
         issue_date,
         due_date,
         currency: "PKR",

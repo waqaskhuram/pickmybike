@@ -3,8 +3,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export type DashboardMetrics = {
   totalCustomers: number;
   totalMotorcycles: number;
-  activeJobCards: number;
-  completedJobs: number;
   totalInvoices: number;
   revenue: number;
   outstanding: number;
@@ -18,8 +16,6 @@ export async function getDashboardMetrics(
   const [
     customers,
     motorcycles,
-    activeJobs,
-    completedJobs,
     invoices,
     invoiceAmounts,
     payments,
@@ -30,14 +26,6 @@ export async function getDashboardMetrics(
     supabase
       .from("motorcycles")
       .select("id", { count: "exact", head: true }),
-    supabase
-      .from("job_cards")
-      .select("id", { count: "exact", head: true })
-      .not("status", "in", "(completed,cancelled)"),
-    supabase
-      .from("job_cards")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "completed"),
     supabase
       .from("invoices")
       .select("id", { count: "exact", head: true }),
@@ -51,8 +39,6 @@ export async function getDashboardMetrics(
 
   if (customers.error) throw customers.error;
   if (motorcycles.error) throw motorcycles.error;
-  if (activeJobs.error) throw activeJobs.error;
-  if (completedJobs.error) throw completedJobs.error;
   if (invoices.error) throw invoices.error;
   if (invoiceAmounts.error) throw invoiceAmounts.error;
   if (payments.error) throw payments.error;
@@ -63,8 +49,6 @@ export async function getDashboardMetrics(
   return {
     totalCustomers: customers.count ?? 0,
     totalMotorcycles: motorcycles.count ?? 0,
-    activeJobCards: activeJobs.count ?? 0,
-    completedJobs: completedJobs.count ?? 0,
     totalInvoices: invoices.count ?? 0,
     revenue: sum(invoiceRows, "paid_amount"),
     outstanding: sum(invoiceRows, "outstanding_balance"),
