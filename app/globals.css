@@ -495,3 +495,18 @@ footer { padding: 42px 0; background: #171916; color: #fff; }
   }
   [data-reveal] { opacity: 1; transform: none; }
 }
+
+@media print {
+  body[data-print-invoice] {
+    margin: 0;
+  }
+
+  body[data-print-invoice] * {
+    visibility: hidden;
+  }
+
+  body[data-print-invoice] [data-invoice-print],
+  body[data-print-invoice] [data-invoice-print] * {
+    visibility: visible;
+  }
+}

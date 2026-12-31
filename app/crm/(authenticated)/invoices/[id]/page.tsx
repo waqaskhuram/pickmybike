@@ -13,7 +13,13 @@ export default async function InvoiceDetailPage({
   const { id } = await params;
   const { supabase } = await requireAdmin();
   const [invoiceResult, itemsResult, settingsResult] = await Promise.all([
-    supabase.from("invoices")    .select("*,customers(name,phone,address,city)").eq("id", id).maybeSingle(),
+    supabase
+      .from("invoices")
+      .select(
+        "*,customers(name,phone,address,city,motorcycles(make,model,registration_number,engine_number,chassis_number))",
+      )
+      .eq("id", id)
+      .maybeSingle(),
     supabase.from("invoice_items").select("*").eq("invoice_id", id).order("created_at"),
     supabase.from("business_settings").select("*").eq("id", 1).maybeSingle(),
   ]);
@@ -28,6 +34,11 @@ export default async function InvoiceDetailPage({
   const customer = Array.isArray(invoice.customers)
     ? invoice.customers[0]
     : invoice.customers;
+  const motorcycles = Array.isArray(customer?.motorcycles)
+    ? customer.motorcycles
+    : customer?.motorcycles
+      ? [customer.motorcycles]
+      : [];
 
   return (
     <main className={styles.page}>
@@ -38,7 +49,7 @@ export default async function InvoiceDetailPage({
           <PrintButton />
         </div>
       </div>
-      <article className={styles.invoice}>
+      <article className={styles.invoice} data-invoice-print>
         <header>
           <div>
             {settings?.logo_url ? (
@@ -53,14 +64,25 @@ export default async function InvoiceDetailPage({
         <section className={styles.party}>
           <div><small>Billed to</small><strong>{customer?.name}</strong><span>{customer?.phone}</span><span>{customer?.address || ""}</span></div>
           <div><small>Status</small><strong>{invoice.payment_status.replace("_", " ")}</strong><span>Currency: PKR</span></div>
+          <div>
+            <small>Bike details</small>
+            {motorcycles.length > 0 ? motorcycles.map((bike, index) => (
+              <div className={styles.bike} key={`${bike.registration_number}-${index}`}>
+                <strong>{bike.make} {bike.model}</strong>
+                <span>Registration: {bike.registration_number}</span>
+                {bike.engine_number ? <span>Engine: {bike.engine_number}</span> : null}
+                {bike.chassis_number ? <span>Chassis: {bike.chassis_number}</span> : null}
+              </div>
+            )) : <span>—</span>}
+          </div>
         </section>
         <table>
-          <thead><tr><th>Item</th><th>Description</th><th>Qty</th><th>Unit</th><th>Discount</th><th>Tax</th><th>Total</th></tr></thead>
+          <thead><tr><th>Item</th><th>Description</th><th>Qty</th><th>Unit</th><th>Discount</th><th>Total</th></tr></thead>
           <tbody>{items.map((item) => (
             <tr key={item.id}>
-              <td>{item.item_type}</td><td>{item.description}</td><td>{item.quantity}</td>
+              <td>{capitalize(item.item_type)}</td><td>{item.description}</td><td>{item.quantity}</td>
               <td>{money(item.unit_price)}</td><td>{money(item.discount)}</td>
-              <td>{money(item.tax_amount)}</td><td>{money(item.line_total)}</td>
+              <td>{money(item.line_total)}</td>
             </tr>
           ))}</tbody>
         </table>
@@ -82,4 +104,8 @@ export default async function InvoiceDetailPage({
 
 function money(value: number) {
   return `PKR ${Number(value).toLocaleString("en-PK", { maximumFractionDigits: 2 })}`;
+}
+
+function capitalize(value: string) {
+  return value.charAt(0).toUpperCase() + value.slice(1);
 }
